@@ -1,0 +1,25 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  engine:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install numpy
+      - run: python -m unittest -v tests.test_core
+  qgis:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ["3.40", "3.44", "latest"]
+    container: qgis/qgis:${{ matrix.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/run_in_qgis.py

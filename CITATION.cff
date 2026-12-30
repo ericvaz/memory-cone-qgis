@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it as below.
+title: "Memory Cone: A QGIS plugin for measuring land-use memory"
+type: software
+version: 0.1.0
+date-released: "2026-12-30"
+license: GPL-2.0-or-later
+repository-code: https://github.com/ericvaz/memory-cone-qgis
+authors:
+  - family-names: Vaz
+    given-names: Eric
+    orcid: https://orcid.org/0000-0003-1738-2677
+    affiliation: Toronto Metropolitan University
+  - family-names: van Duynhoven
+    given-names: Alysha
+    orcid: https://orcid.org/0000-0002-4625-5426
+    affiliation: Wilfrid Laurier University
