@@ -55,7 +55,7 @@ The maps load into the project, and the panel sums up each result with a link to
 
 **Flicker filter.** Annual classifications flicker, and flicker looks like memory. The filter takes a centred five-map running median of the shares, then absorbs any stay shorter than three maps.
 
-**Reversion test.** Hexagons that held a class some years ago are compared with hexagons that never did, within strata that share the current class, the number of neighbours in the class, the year, and the share of the class inside the hexagon. A stricter version also fixes the first map. The estimate is a Mantel-Haenszel risk ratio with a spatial block bootstrap interval, and a ratio of 1 means no memory.
+**Reversion test.** Hexagons that held a class some years ago are compared with hexagons that never did, within strata that share the current class, the number of neighbours in the class, the year, and the share of the class inside the hexagon. A finer version fixes the margin, which is the gap between the class and the leading class in that year, because land close to the threshold changes hands easily with or without a history. Another version also fixes the first map. The estimate is a Mantel-Haenszel risk ratio with a spatial block bootstrap interval, and a ratio of 1 means no memory.
 
 **Contagion cone.** The same comparison, where the exposure is a new entry into the class one, two or three rings away and some years earlier.
 
@@ -90,6 +90,10 @@ The engine in `memory_cone/core` needs only NumPy and does not import QGIS, so i
 ## Authors and citation
 
 Memory Cone is created by [Eric Vaz](https://orcid.org/0000-0003-1738-2677) (Toronto Metropolitan University) and [Alysha van Duynhoven](https://orcid.org/0000-0002-4625-5426) (Wilfrid Laurier University). If you use it in your work, please cite it with the details in [CITATION.cff](CITATION.cff), or with the *Cite this repository* button on GitHub. A paper on the method is in preparation.
+
+## How the code was written
+
+The code was written with Claude Code (Anthropic, model Claude Opus 5.6) in December 2026, under the direction of Eric Vaz. The method comes from the authors' research. The code is checked by the automated tests in `tests`, against maps with a known answer, and against the authors' earlier results for 18 European cities. The authors are responsible for the software.
 
 ## Help and contributions
 

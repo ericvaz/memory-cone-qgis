@@ -25,13 +25,24 @@ def verdict(name, r, lo, hi, unit):
     return text
 
 
+def margin_note(r):
+    if not np.isfinite(r["low"]):
+        return ""
+    text = " With the margin to the leading class fixed as well, the ratio is {:.2f} ({:.2f} to {:.2f}).".format(
+        r["ratio"], r["low"], r["high"])
+    if r["low"] <= 1:
+        text += " The first ratio may then only reflect land that sits close to the threshold."
+    return text
+
+
 class ReversionTest(common.Algorithm):
     NAME, TITLE = "reversion", "3. Test for reversion"
     HELP = ("Asks whether land that once held a class is more likely to return to it than comparable land that did "
             "not.\n\n"
             "Hexagons are compared only within strata: the same target class, current class, number of neighbours in "
             "the target class and year, and then also the same share of the target class inside the hexagon (the pixel "
-            "mix). The strictest control keeps only hexagons that were outside the class in the first map and adds "
+            "mix). A finer control fixes the margin instead, the gap in that year between the target class and the leading "
+            "class, because land just below the threshold returns easily with or without a history. The last control keeps only hexagons that were outside the class in the first map and adds "
             "their shares, and those of rings 1 and 2, in that map. Ratios are Mantel-Haenszel risk ratios, and 1 means "
             "no memory. Intervals come from a spatial block bootstrap.\n\n"
             "The raw and filtered lines in the report show how much apparent memory is classification flicker.")
@@ -58,7 +69,7 @@ class ReversionTest(common.Algorithm):
         m, smooth, core = c.filtered(window, run, exclude, limit)
         c.describe(feedback, core)
         raw = tm.reversion_records(c.share.argmax(2), smooth, core, c.rings[1])
-        rec = tm.reversion_records(m, smooth, core, c.rings[1])
+        rec = tm.reversion_records(m, smooth, core, c.rings[1], c.share)
         near = np.concatenate([c.rings[1], c.rings[2]], 1)
         base_nb = np.zeros((c.n, c.K), dtype=np.int64)
         base_nb[core] = tm.share_bin(c.share[0][near[core]].mean(1))
@@ -85,11 +96,13 @@ class ReversionTest(common.Algorithm):
         jobs = [("raw classes", g, g, focus, raw, raw_key, None) for g in gaps]
         jobs += [("flicker filtered", g, g, focus, rec, keys["basic"], None) for g in gaps if g >= run]
         jobs += [("pixel mix fixed", g, g, focus, rec, keys["mix"], None) for g in gaps if g >= run]
+        jobs += [("margin fixed", g, g, focus, rec, keys["margin"], None) for g in gaps if g >= run]
         for k in range(c.K):
             if k != exclude:
                 jobs += [("raw classes", lo, hi, k, raw, raw_key, None),
                          ("flicker filtered", lo, hi, k, rec, keys["basic"], None),
                          ("pixel mix fixed", lo, hi, k, rec, keys["mix"], None),
+                         ("margin fixed", lo, hi, k, rec, keys["margin"], None),
                          ("first map fixed", lo, hi, k, rec, keys["baseline"], fresh)]
         results = []
         for i, (label, a, b, k, R, key, only) in enumerate(jobs):
@@ -108,15 +121,17 @@ class ReversionTest(common.Algorithm):
                                      for label, a, b, k, r in results))
         common.finish(sink)
 
-        head = len(jobs) - 4 * (c.K - (exclude is not None))
+        head = len(jobs) - 5 * (c.K - (exclude is not None))
         windows = results[head:]
         pick = {(label, k): r for label, _, _, k, r in windows}
         name = common.pretty(c.classes[focus])
-        text = verdict(name, pick["pixel mix fixed", focus], lo, hi, c.unit) if focus != exclude \
-            else "The class to study is also the class left out."
+        if focus != exclude:
+            text = verdict(name, pick["pixel mix fixed", focus], lo, hi, c.unit) + margin_note(pick["margin fixed", focus])
+        else:
+            text = "The class to study is also the class left out."
         lines = [(lab, {a: r for l2, a, _, _, r in results[:head] if l2 == lab})
-                 for lab in ("raw classes", "flicker filtered", "pixel mix fixed")]
-        labels = ("raw classes", "flicker filtered", "pixel mix fixed", "first map fixed")
+                 for lab in ("raw classes", "flicker filtered", "pixel mix fixed", "margin fixed")]
+        labels = ("raw classes", "flicker filtered", "pixel mix fixed", "margin fixed", "first map fixed")
         rows = [[common.pretty(c.classes[k])] + [report.ratio(pick[lab, k]) for lab in labels]
                 + [pick["pixel mix fixed", k]["exposed_events"]] for k in range(c.K) if k != exclude]
         ci = ("from a spatial block bootstrap with {:,} replicates of {:,} blocks".format(reps, n_blocks) if reps

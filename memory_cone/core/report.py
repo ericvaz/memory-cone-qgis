@@ -62,7 +62,7 @@ def decay_chart(series, unit):
         (L + W - R) / 2, H - 6, unit))
     x = L
     for i, (label, d) in enumerate(series):
-        col, off = "var(--{})".format(("mute", "s2", "s1")[i % 3]), (i - (len(series) - 1) / 2) * 9
+        col, off = "var(--{})".format(("mute", "s2", "s3", "s1")[i % 4]), (i - (len(series) - 1) / 2) * 9
         s.append("<circle cx='{}' cy='14' r='5' fill='{}'/><text x='{}' y='18'>{}</text>".format(
             x + 5, col, x + 15, escape(label)))
         x += 40 + 7 * len(label)

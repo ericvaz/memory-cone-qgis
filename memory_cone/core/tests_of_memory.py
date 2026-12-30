@@ -2,10 +2,20 @@
 import numpy as np
 
 SHARE_BINS = np.array([0, .05, .1, .2, .3, .4, 1.01])
+MARGIN_BINS = np.array([.01, .02, .03, .05, .075, .1, .15, .2, .3, .4, .6])
 
 
 def share_bin(v):
     return np.clip(np.searchsorted(SHARE_BINS, v, side="right") - 1, 0, len(SHARE_BINS) - 2)
+
+
+def margin_bin(share, k):
+    """How far class k is from holding the hexagon: the largest other share minus its own, in 12 bins.
+
+    The bins are narrow near zero, where a few pixels decide the class.
+    """
+    share = np.asarray(share)
+    return np.searchsorted(MARGIN_BINS, np.delete(share, k, axis=1).max(1) - share[:, k])
 
 
 def spatial_blocks(x, y, block):
@@ -22,15 +32,16 @@ def combine(*pairs):
     return key
 
 
-def reversion_records(m, smooth, core, ring1):
+def reversion_records(m, smooth, core, ring1, share=None):
     """One row per hexagon-year at risk of entering each class.
 
-    gap is the number of years since the hexagon last held the class, 0 if it has not held it so far.
+    gap is the number of years since the hexagon last held the class, 0 if it has not held it so far. With the
+    unsmoothed shares, mbin is the margin of the class in year t, which uses no later map.
     """
     T, n = m.shape
     K = smooth.shape[2]
     last = np.full((n, K), -1)
-    out = {f: [] for f in ("hex", "t", "k", "cur", "cnt", "sbin", "gap", "y")}
+    out = {f: [] for f in ("hex", "t", "k", "cur", "cnt", "sbin", "gap", "y") + (("mbin",) if share is not None else ())}
     for t in range(1, T - 1):
         last[np.arange(n), m[t - 1]] = t - 1
         for k in range(K):
@@ -42,6 +53,8 @@ def reversion_records(m, smooth, core, ring1):
             out["cur"].append(m[t, at])
             out["cnt"].append((m[t][ring1[at]] == k).sum(1))
             out["sbin"].append(share_bin(smooth[t, at, k]))
+            if share is not None:
+                out["mbin"].append(margin_bin(share[t, at], k))
             out["gap"].append(np.where(lk < 0, 0, t - lk))
             out["y"].append(m[t + 1, at] == k)
     return {f: np.concatenate(v) for f, v in out.items()}
@@ -52,6 +65,8 @@ def reversion_keys(rec, T, K, base_own=None, base_nb=None):
     basic = [(rec["k"], K), (rec["cur"], K), (rec["cnt"], 7)]
     keys = {"basic": combine(*basic, (rec["t"], T)),
             "mix": combine(*basic, (rec["sbin"], 6), (rec["t"], T))}
+    if "mbin" in rec:
+        keys["margin"] = combine(*basic, (rec["mbin"], len(MARGIN_BINS) + 1), (rec["t"], T))
     if base_own is not None:
         own, nb = base_own[rec["hex"], rec["k"]], base_nb[rec["hex"], rec["k"]]
         keys["baseline"] = combine(*basic, (rec["sbin"], 6), (own, 6), (nb, 6), (rec["t"], T))

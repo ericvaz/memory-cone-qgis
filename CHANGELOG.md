@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0, 2026-12-30
+
+- The reversion test has a new control, *margin fixed*. It compares land with the same gap to the leading class in the same year, so that land sitting just below the threshold is not mistaken for land with a memory.
+- The README says how the code was written.
+
 ## 0.1.1, 2026-12-30
 
 - The panel opens wide enough to show all of its controls.

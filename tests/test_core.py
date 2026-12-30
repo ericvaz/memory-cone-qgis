@@ -139,6 +139,29 @@ class Memory(unittest.TestCase):
         self.assertLess(r["low"], 1.1)
         self.assertGreater(r["high"], 0.9)
 
+    def test_margin_uses_the_leading_other_class(self):
+        share = np.array([[0.50, 0.30, 0.20], [0.10, 0.45, 0.45], [0.60, 0.40, 0.0]])
+        np.testing.assert_array_equal(tm.margin_bin(share, 1), np.searchsorted(tm.MARGIN_BINS, [0.20, 0.0, 0.20]))
+        self.assertGreater(tm.margin_bin(share, 2)[2], tm.margin_bin(share, 2)[0])
+
+    def test_margin_control_removes_threshold_effects(self):
+        """Pixels that forget everything still flip hexagons near one half. Fixing the margin takes that away."""
+        rng = np.random.default_rng(11)
+        q, r = lattice(60)
+        now = rng.random((q.size, 100)) < rng.uniform(0.2, 0.6, q.size)[:, None]
+        maps = []
+        for _ in range(20):
+            maps.append(now.mean(1))
+            now = np.where(now, rng.random(now.shape) > 0.02, rng.random(now.shape) < 0.012)
+        share = np.stack([1 - np.array(maps), np.array(maps)], axis=2)
+        rings = hexgrid.ring_tables(q, r)
+        rec = tm.reversion_records(share.argmax(2), share, hexgrid.core_mask(rings), rings[1], share)
+        keys, k = tm.reversion_keys(rec, 20, 2), rec["k"] == 1
+        broad, fine = (tm.risk_ratio(k & (rec["gap"] > 0), k & (rec["gap"] == 0), rec["y"], keys[c], None)["ratio"]
+                       for c in ("mix", "margin"))
+        self.assertGreater(broad, 1.3)
+        self.assertLess(abs(fine - 1), 0.15)
+
     def test_ratio_by_hand(self):
         # one stratum, 4 of 10 exposed and 2 of 10 controls
         e = np.arange(20) < 10
