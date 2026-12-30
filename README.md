@@ -97,4 +97,4 @@ Questions, bugs and ideas are welcome in the [issues](https://github.com/ericvaz
 
 ## Licence
 
-The code is under the GNU General Public License, version 2 or later. The Lisbon sample is under CC BY 4.0, with credit to its authors in [sample_data/README.md](sample_data/README.md).
+The code is under the [MIT License](LICENSE), copyright Eric Vaz and Alysha van Duynhoven. The Lisbon sample is under CC BY 4.0, with credit to its authors in [sample_data/README.md](sample_data/README.md).
