@@ -59,7 +59,7 @@ class ContagionCone(common.Algorithm):
                            ("exposed", common.INT), ("entries", common.INT))
         sink, dest = self.parameterAsSink(parameters, "OUTPUT", context, fs, common.NO_GEOMETRY)
         common.write_rows(sink, fs, rows)
-        sink.finalize()
+        common.finish(sink)
         name, first = common.pretty(c.classes[k]), grids["neighbours fixed"][1][0]
         if np.isfinite(first["ratio"]) and np.isfinite(first["low"]):
             text = ("A hexagon beside one that has just become {} is {:.2f} times as likely to follow as comparable "

@@ -263,6 +263,12 @@ def write_rows(sink, fs, rows, geometry=None, feedback=None):
             return
 
 
+def finish(sink):
+    """Write out what is still buffered. Before QGIS 3.42 this happens when the sink is released."""
+    if hasattr(sink, "finalize"):
+        sink.finalize()
+
+
 def hexagon_geometry(q, r, size):
     return [QgsGeometry.fromPolygonXY([[QgsPointXY(*p) for p in ring]]) for ring in hexgrid.corners(q, r, size)]
 

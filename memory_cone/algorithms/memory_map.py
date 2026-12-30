@@ -50,7 +50,7 @@ class MemoryMap(common.Algorithm):
         rows = ([c.q[i], c.r[i], c.classes[m[-1, i]], str(status[i]), None if since[i] < 0 else since[i], entries[i],
                  share[-1, i], share[:-1, i].max(), memory[i], memory[i] - share[-1, i]] for i in range(c.n))
         common.write_rows(sink, fs, rows, c.geometry, feedback)
-        sink.finalize()
+        common.finish(sink)
         style.attach(context, dest, "status")
         n = {s: int((status == s).sum()) for s in (style.HOLDS, style.RECENT, style.EARLIER)}
         name = common.pretty(c.classes[k])

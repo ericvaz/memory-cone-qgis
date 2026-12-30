@@ -80,6 +80,6 @@ class BuildCube(common.Algorithm):
         flat = share.transpose(1, 0, 2).reshape(len(q), T * K)
         rows = ([int(a), int(b), int(c)] + v.tolist() for a, b, c, v in zip(q, r, npx, flat))
         common.write_rows(sink, fs, rows, common.hexagon_geometry(q, r, size), feedback)
-        sink.finalize()
+        common.finish(sink)
         feedback.pushInfo("{} hexagons written.".format(len(q)))
         return {"OUTPUT": dest, "HEXAGONS": len(q), "CLASSES": ",".join(names)}

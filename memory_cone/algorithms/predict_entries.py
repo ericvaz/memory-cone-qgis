@@ -57,7 +57,7 @@ class PredictEntries(common.Algorithm):
         now, gap = pred.raw[-1], pred.memory[-1] - c.share[-1, :, k]
         common.write_rows(sink, fs, ([c.q[i], c.r[i], c.classes[now[i]], p[i], rank[j], c.share[-1, i, k], gap[i]]
                                      for j, i in enumerate(at)), [c.geometry[i] for i in at], feedback)
-        sink.finalize()
+        common.finish(sink)
         style.attach(context, dest, "probability")
 
         name, f = common.pretty(c.classes[k]), res["fom"]

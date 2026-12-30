@@ -106,7 +106,7 @@ class ReversionTest(common.Algorithm):
         common.write_rows(sink, fs, ([c.classes[k], label, a, b, r["ratio"], r["low"], r["high"], r["exposed"],
                                       r["exposed_events"], r["controls"], r["control_events"]]
                                      for label, a, b, k, r in results))
-        sink.finalize()
+        common.finish(sink)
 
         head = len(jobs) - 4 * (c.K - (exclude is not None))
         windows = results[head:]
