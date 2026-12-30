@@ -18,7 +18,7 @@ from qgis.PyQt.QtCore import QEventLoop, QTimer  # noqa: E402
 
 gdal.UseExceptions()
 work = tempfile.mkdtemp()
-app = QgsApplication([], True)
+app = QgsApplication([], True, work, "desktop")
 app.initQgis()
 QgsApplication.qgisSettingsDirPath = staticmethod(lambda: work + "/")
 print("QGIS", Qgis.version())

@@ -12,9 +12,9 @@ from qgis.gui import QgsDockWidget, QgsFileWidget
 from qgis.PyQt.QtCore import Qt, QUrl
 from qgis.PyQt.QtGui import QDesktopServices
 from qgis.PyQt.QtWidgets import (QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
-                                 QGroupBox, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar, QPushButton,
-                                 QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTextBrowser, QVBoxLayout,
-                                 QWidget)
+                                 QFrame, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QPlainTextEdit, QProgressBar,
+                                 QPushButton, QScrollArea, QSpinBox, QTableWidget, QTableWidgetItem, QTextBrowser,
+                                 QVBoxLayout, QWidget)
 
 from .algorithms import style
 from .core import legends
@@ -92,6 +92,8 @@ class MemoryConePanel(QgsDockWidget):
         b.clicked.connect(self._list_values)
         form.addRow(b)
         self.target, self.exclude = QComboBox(), QComboBox()
+        for w in (self.target, self.exclude):
+            w.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         form.addRow("Class to study", self.target)
         form.addRow("Leave out", self.exclude)
         self.exclude.setToolTip("Hexagons that are ever more than a quarter this class are left out. "
@@ -132,7 +134,21 @@ class MemoryConePanel(QgsDockWidget):
         form.addRow("Save in", self.folder)
         g.addLayout(form)
         v.addWidget(what)
+        v.addStretch()
 
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setWidget(body)
+        # Without this QGIS opens the panel too narrow and cuts off its right side.
+        scroll.setMinimumWidth(body.minimumSizeHint().width() + scroll.verticalScrollBar().sizeHint().width())
+
+        # Run, progress and results stay in view below the settings, which scroll.
+        whole = QWidget()
+        v = QVBoxLayout(whole)
+        v.setContentsMargins(0, 0, 0, 6)
+        v.addWidget(scroll, 3)
         row = QHBoxLayout()
         self.go, self.stop = QPushButton("Run"), QPushButton("Cancel")
         self.go.clicked.connect(self.run)
@@ -147,14 +163,10 @@ class MemoryConePanel(QgsDockWidget):
         self.results = QTextBrowser()
         self.results.setOpenLinks(False)
         self.results.anchorClicked.connect(QDesktopServices.openUrl)
-        self.results.setMinimumHeight(180)
+        self.results.setMinimumHeight(110)
         self.results.setPlaceholderText("Results appear here.")
         v.addWidget(self.results, 1)
-
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setWidget(body)
-        self.setWidget(scroll)
+        self.setWidget(whole)
 
     # maps
 
@@ -363,7 +375,12 @@ class MemoryConePanel(QgsDockWidget):
         if self.group is None:
             self.group = project.layerTreeRoot().insertGroup(0, "Memory Cone: " + self.name)
         project.addMapLayer(layer, False)
-        self.group.addLayer(layer).setItemVisibilityChecked(visible)
+        if kind:  # the newest map goes on top, and the one before it is switched off
+            for node in self.group.findLayers():
+                node.setItemVisibilityChecked(False)
+            self.group.insertLayer(0, layer).setItemVisibilityChecked(visible)
+        else:
+            self.group.addLayer(layer).setItemVisibilityChecked(visible)
 
     def _finish(self, text):
         self.queue = []
