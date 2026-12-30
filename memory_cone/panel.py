@@ -373,11 +373,10 @@ class MemoryConePanel(QgsDockWidget):
         self.results.append("<p>{}</p>".format(text))
 
     def cancel(self):
+        """Ask the running step to stop. Cancelling the task itself is unsafe while it is still queued."""
         self.queue = []
         if self.feedback is not None:
             self.feedback.cancel()
-        if self.task is not None:
-            self.task.cancel()
 
     def shut_down(self):
         if self.task is not None:
